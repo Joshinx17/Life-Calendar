@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Life in Weeks</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --dot-filled: #f0ece0;
+    --dot-empty: transparent;
+    --dot-current: #c8b87a;
+    --border: rgba(240,236,224,0.15);
+    --text: #f0ece0;
+    --muted: rgba(240,236,224,0.4);
+    --accent: #c8b87a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.6;
+  }
+
+  /* ── INTRO SCREEN ── */
+  #intro {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 2rem;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  #intro.hidden {
+    opacity: 0;
+    transform: translateY(-20px);
+    pointer-events: none;
+  }
+
+  .intro-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .intro-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    line-height: 1.05;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+
+  .intro-title em {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .intro-subtitle {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 3.5rem;
+    text-align: center;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .input-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+    align-self: flex-start;
+  }
+
+  input[type="date"] {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    padding: 0.9rem 1.2rem;
+    outline: none;
+    transition: border-color 0.3s;
+    -webkit-appearance: none;
+    color-scheme: dark;
+  }
+
+  input[type="date"]:focus {
+    border-color: var(--accent);
+  }
+
+  .cta-btn {
+    width: 100%;
+    background: var(--dot-filled);
+    color: var(--bg);
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 1rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .cta-btn:hover { background: var(--accent); transform: translateY(-1px); }
+  .cta-btn:active { transform: translateY(0); }
+
+  .intro-note {
+    margin-top: 3rem;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.8;
+  }
+
+  /* ── MAIN SCREEN ── */
+  #main {
+    width: 100%;
+    max-width: 1100px;
+    padding: 3rem 2rem 4rem;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.9s ease 0.2s, transform 0.9s ease 0.2s;
+  }
+
+  #main.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 3rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 2rem;
+  }
+
+  .header-eyebrow {
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .header-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .header-title span { color: var(--accent); }
+
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    margin-top: 1.5rem;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .stat-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .stat-value {
+    font-size: 1.1rem;
+    color: var(--text);
+    font-weight: 300;
+  }
+
+  .stat-value.accent { color: var(--accent); }
+
+  /* ── DOT GRID ── */
+  .grid-wrapper {
+    position: relative;
+  }
+
+  .year-labels {
+    display: flex;
+    margin-bottom: 0.6rem;
+    padding-left: 0;
+  }
+
+  .grid-container {
+    display: grid;
+    gap: 3px;
+    width: fit-content;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+    cursor: default;
+  }
+
+  .dot.lived {
+    background: var(--dot-filled);
+    border: 1px solid var(--dot-filled);
+  }
+
+  .dot.current {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 6px var(--accent), 0 0 12px rgba(200,184,122,0.3);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .dot.future {
+    background: var(--dot-empty);
+    border: 1px solid rgba(240,236,224,0.2);
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 4px var(--accent), 0 0 8px rgba(200,184,122,0.2); }
+    50% { box-shadow: 0 0 8px var(--accent), 0 0 20px rgba(200,184,122,0.5); }
+  }
+
+  .dot:hover {
+    transform: scale(1.8);
+    z-index: 10;
+    position: relative;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    gap: 2rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-dot.lived { background: var(--dot-filled); border: 1px solid var(--dot-filled); }
+  .legend-dot.current { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .legend-dot.future { background: transparent; border: 1px solid rgba(240,236,224,0.25); }
+
+  .reset-btn {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── AGE LABEL STRIP ── */
+  .age-strip {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 0.4rem;
+    overflow: visible;
+  }
+
+  .age-tick {
+    font-size: 0.5rem;
+    color: var(--muted);
+    letter-spacing: 0;
+    width: 7px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: visible;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .dot { width: 5px; height: 5px; }
+    .grid-container { gap: 2px; }
+    .age-tick { width: 5px; font-size: 0.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- INTRO SCREEN -->
+<div id="intro">
+  <div class="intro-eyebrow">A meditation on time</div>
+  <h1 class="intro-title">Your Life<br>in <em>Weeks</em></h1>
+  <p class="intro-subtitle">4,160 weeks · 80 years · one dot each</p>
+  <div class="input-group">
+    <label class="input-label">Your date of birth</label>
+    <input type="date" id="dob-input" max="">
+    <button class="cta-btn" onclick="startVisualization()">Show my life →</button>
+  </div>
+  <p class="intro-note">
+    Each dot is one week.<br>
+    Weeks lived are filled. The rest await.
+  </p>
+</div>
+
+<!-- MAIN VISUALIZATION -->
+<div id="main">
+  <div class="header">
+    <div class="header-eyebrow">Your life in weeks</div>
+    <h2 class="header-title">Born <span id="born-display">—</span></h2>
+    <div class="stats-row">
+      <div class="stat">
+        <span class="stat-label">Weeks lived</span>
+        <span class="stat-value accent" id="stat-lived">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Weeks remaining</span>
+        <span class="stat-value" id="stat-remaining">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Current age</span>
+        <span class="stat-value" id="stat-age">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Life elapsed</span>
+        <span class="stat-value" id="stat-pct">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-wrapper">
+    <div class="age-strip" id="age-strip"></div>
+    <div class="grid-container" id="dot-grid"></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot lived"></div>
+      <span>Lived</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot current"></div>
+      <span>This week</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot future"></div>
+      <span>Yet to come</span>
+    </div>
+    <button class="reset-btn" onclick="reset()">← Change date</button>
+  </div>
+</div>
+
+<script>
+  const TOTAL_WEEKS = 4160; // 80 years × 52 weeks
+  const WEEKS_PER_ROW = 52; // one row = one year
+
+  const introEl = document.getElementById('intro');
+  const mainEl = document.getElementById('main');
+  const dobInput = document.getElementById('dob-input');
+
+  // Set max date to today
+  dobInput.max = new Date().toISOString().split('T')[0];
+
+  function getWeeksLived(dob) {
+    const now = new Date();
+    const birth = new Date(dob);
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+    return Math.floor((now - birth) / msPerWeek);
+  }
+
+  function formatAge(dob) {
+    const now = new Date();
+    const birth = new Date(dob);
+    let years = now.getFullYear() - birth.getFullYear();
+    let months = now.getMonth() - birth.getMonth();
+    if (months < 0 || (months === 0 && now.getDate() < birth.getDate())) {
+      years--;
+      months += 12;
+    }
+    if (now.getDate() < birth.getDate()) months--;
+    return `${years}y ${Math.abs(months)}m`;
+  }
+
+  function formatDate(dob) {
+    const d = new Date(dob + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function buildGrid(weeksLived) {
+    const grid = document.getElementById('dot-grid');
+    const ageStrip = document.getElementById('age-strip');
+    grid.innerHTML = '';
+    ageStrip.innerHTML = '';
+
+    const cols = WEEKS_PER_ROW;
+    const rows = Math.ceil(TOTAL_WEEKS / cols); // 80
+
+    grid.style.gridTemplateColumns = `repeat(${cols}, 7px)`;
+    grid.style.gridTemplateRows = `repeat(${rows}, 7px)`;
+
+    // Age labels — one per row
+    const isMobile = window.innerWidth <= 600;
+    const dotSize = isMobile ? 5 : 7;
+    const gap = isMobile ? 2 : 3;
+
+    for (let row = 0; row < rows; row++) {
+      const tick = document.createElement('div');
+      tick.className = 'age-tick';
+      tick.style.width = `${dotSize + gap}px`;
+      // show every 5 years
+      tick.textContent = (row % 5 === 0) ? row : '';
+      ageStrip.appendChild(tick);
+    }
+
+    // ageStrip should be a column of labels beside the grid — let's restructure as side labels
+    // Actually, let's put ages as a left-side column. We'll re-do as year indicator on the left side of each row.
+    // We'll overlay row numbers using CSS approach.
+
+    for (let i = 0; i < TOTAL_WEEKS; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+
+      if (i < weeksLived - 1) {
+        dot.classList.add('lived');
+      } else if (i === weeksLived - 1) {
+        dot.classList.add('current');
+      } else {
+        dot.classList.add('future');
+      }
+
+      // Tooltip
+      const year = Math.floor(i / WEEKS_PER_ROW);
+      const week = (i % WEEKS_PER_ROW) + 1;
+      dot.title = `Age ${year}, week ${week}`;
+
+      grid.appendChild(dot);
+    }
+
+    // Rebuild age strip as row labels (left side of each year row)
+    // Clear and redo as vertical labels beside each row
+    buildAgeLabels(rows, dotSize, gap);
+  }
+
+  function buildAgeLabels(rows, dotSize, gap) {
+    // We'll render age labels as a flex column to the left of the grid
+    const strip = document.getElementById('age-strip');
+    strip.innerHTML = '';
+    strip.style.flexDirection = 'column';
+    strip.style.gap = `${gap}px`;
+    strip.style.marginRight = '8px';
+    strip.style.alignItems = 'flex-end';
+    strip.style.minWidth = '18px';
+
+    for (let row = 0; row < rows; row++) {
+      const tick = document.createElement('div');
+      tick.style.height = `${dotSize}px`;
+      tick.style.lineHeight = `${dotSize}px`;
+      tick.style.fontSize = '0.48rem';
+      tick.style.color = 'rgba(240,236,224,0.3)';
+      tick.style.fontFamily = "'DM Mono', monospace";
+      tick.style.textAlign = 'right';
+      tick.style.whiteSpace = 'nowrap';
+      tick.textContent = (row % 5 === 0) ? row : '';
+      strip.appendChild(tick);
+    }
+
+    // Make wrapper flex row
+    const wrapper = document.querySelector('.grid-wrapper');
+    wrapper.style.display = 'flex';
+    wrapper.style.flexDirection = 'row';
+    wrapper.style.alignItems = 'flex-start';
+  }
+
+  function startVisualization() {
+    const dob = dobInput.value;
+    if (!dob) {
+      dobInput.style.borderColor = 'var(--accent)';
+      dobInput.focus();
+      return;
+    }
+
+    const birth = new Date(dob);
+    if (birth > new Date()) {
+      alert('Please enter a date in the past.');
+      return;
+    }
+
+    const weeksLived = Math.max(1, getWeeksLived(dob));
+    const remaining = Math.max(0, TOTAL_WEEKS - weeksLived);
+    const pct = ((weeksLived / TOTAL_WEEKS) * 100).toFixed(1);
+
+    // Update stats
+    document.getElementById('born-display').textContent = formatDate(dob);
+    document.getElementById('stat-lived').textContent = weeksLived.toLocaleString();
+    document.getElementById('stat-remaining').textContent = remaining.toLocaleString();
+    document.getElementById('stat-age').textContent = formatAge(dob);
+    document.getElementById('stat-pct').textContent = pct + '%';
+
+    // Build grid
+    buildGrid(weeksLived);
+
+    // Save to localStorage for auto-update
+    localStorage.setItem('liw_dob', dob);
+
+    // Transition
+    introEl.classList.add('hidden');
+    setTimeout(() => {
+      mainEl.classList.add('visible');
+    }, 100);
+  }
+
+  function reset() {
+    localStorage.removeItem('liw_dob');
+    mainEl.classList.remove('visible');
+    introEl.classList.remove('hidden');
+    dobInput.value = '';
+  }
+
+  // Auto-reload at midnight for daily update
+  function scheduleNextDay() {
+    const now = new Date();
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(0, 0, 1, 0);
+    const msUntilTomorrow = tomorrow - now;
+    setTimeout(() => {
+      const saved = localStorage.getItem('liw_dob');
+      if (saved) {
+        dobInput.value = saved;
+        startVisualization();
+      }
+      scheduleNextDay();
+    }, msUntilTomorrow);
+  }
+
+  // On load — check for saved DOB
+  window.addEventListener('load', () => {
+    const saved = localStorage.getItem('liw_dob');
+    if (saved) {
+      dobInput.value = saved;
+      startVisualization();
+    }
+    scheduleNextDay();
+  });
+
+  // Handle window resize
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const saved = localStorage.getItem('liw_dob');
+      if (saved && mainEl.classList.contains('visible')) {
+        const weeksLived = Math.max(1, getWeeksLived(saved));
+        buildGrid(weeksLived);
+      }
+    }, 200);
+  });
+</script>
+</body>
+</html>
